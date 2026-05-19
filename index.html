@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闯关答题 - 积分制</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .question-number {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .question {
+            font-size: 22px;
+            color: #333;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-btn {
+            padding: 18px 24px;
+            font-size: 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .option-btn:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+            transform: translateX(5px);
+        }
+
+        .option-btn.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .option-btn.correct {
+            border-color: #28a745;
+            background: #28a745;
+            color: white;
+        }
+
+        .option-btn.incorrect {
+            border-color: #dc3545;
+            background: #dc3545;
+            color: white;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        .result-message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .result-message.correct {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .result-message.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .explanation {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .explanation {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .next-btn {
+            margin-top: 25px;
+            padding: 15px 50px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .next-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        /* 祝贺动画 */
+        .celebration-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .celebration {
+            text-align: center;
+            animation: bounceIn 0.6s ease;
+        }
+
+        @keyframes bounceIn {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .celebration h2 {
+            color: #ffd700;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .celebration p {
+            color: white;
+            font-size: 24px;
+            margin-bottom: 30px;
+        }
+
+        .final-score {
+            font-size: 36px;
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .restart-btn {
+            padding: 15px 35px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #333;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .quit-btn {
+            padding: 15px 35px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .quit-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        /* 彩带动画 */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffd700;
+            animation: confettiFall linear infinite;
+        }
+
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(-10vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(110vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* 首页样式 */
+        .homepage-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        .homepage {
+            background: url('img/shouye.png') no-repeat center center;
+            background-size: cover;
+            width: 100%;
+            max-width: 900px;
+            height: 500px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            position: relative;
+            padding-bottom: 120px;
+        }
+
+        .start-btn {
+            padding: 20px 80px;
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00d4aa, #00a896);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(0, 212, 170, 0.5);
+            transition: all 0.3s ease;
+            margin-bottom: 25px;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(0, 212, 170, 0.7);
+        }
+
+        .mode-selector {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 12px 20px;
+            border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .mode-selector label {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .mode-selector select {
+            padding: 10px 20px;
+            font-size: 16px;
+            border: 2px solid #00d4aa;
+            border-radius: 20px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .mode-selector select:hover {
+            border-color: #00a896;
+        }
+
+        .mode-selector select:focus {
+            border-color: #00d4aa;
+            box-shadow: 0 0 0 3px rgba(0, 212, 170, 0.2);
+        }
+
+        .current-mode {
+            position: absolute;
+            bottom: 35px;
+            right: 35px;
+            background: rgba(0, 212, 170, 0.9);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- 首页 -->
+    <div class="homepage-container" id="homepage">
+        <div class="homepage">
+            <button class="start-btn" onclick="startGame()">开始游戏</button>
+            <div class="mode-selector">
+                <label for="gameMode">模式:</label>
+                <select id="gameMode">
+                    <option value="easy">简单模式</option>
+                    <option value="medium">中等模式</option>
+                    <option value="hard">困难模式</option>
+                </select>
+            </div>
+            <div class="current-mode">当前模式: 简单模式</div>
+        </div>
+    </div>
+
+    <!-- 答题界面 -->
+    <div class="container" id="quizContainer" style="display: none;">
+        <div class="score-display">得分: <span id="score">0</span></div>
+        <h1>🎯 闯关答题</h1>
+        <div class="question-number">第 <span id="questionNum">1</span> / 5 题</div>
+        <div class="question" id="question"></div>
+        <div class="options" id="options"></div>
+        <div class="result-message" id="resultMessage"></div>
+        <div class="explanation" id="explanation"></div>
+        <button class="next-btn" id="nextBtn" onclick="nextQuestion()">下一题 →</button>
+    </div>
+
+    <!-- 引入题库 -->
+    <script src="shuju.js"></script>
+
+    <!-- 祝贺动画 -->
+    <div class="celebration-container" id="celebration">
+        <div class="celebration">
+            <h2>🎉 恭喜通关！</h2>
+            <p>你的最终得分是</p>
+            <p class="final-score" id="finalScore">0</p>
+            <div class="btn-container">
+                <button class="restart-btn" onclick="restartQuiz()">再玩一次</button>
+                <button class="quit-btn" onclick="quitGame()">退出游戏</button>
+            </div>
+        </div>
+        <div id="confettiContainer"></div>
+    </div>
+
+    <script>
+        let questions = [];
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+        let currentMode = 'easy';
+
+        // 随机生成题目列表（确保每次有不同的题目）
+        function generateRandomQuestions() {
+            const numQuestions = 5;
+            const availableQuestions = questionBank[currentMode] || questionBank.easy;
+            const shuffled = [...availableQuestions].sort(() => Math.random() - 0.5);
+            questions = shuffled.slice(0, numQuestions);
+        }
+
+        // 音效播放函数
+        function playSound(soundName) {
+            const audio = new Audio(`sound/${soundName}`);
+            audio.volume = 0.7;
+            audio.play().catch(e => console.log('音效播放失败:', e));
+        }
+
+        // 更新当前模式显示
+        function updateModeDisplay() {
+            const modeSelect = document.getElementById('gameMode');
+            const modeDisplay = document.querySelector('.current-mode');
+            const modeNames = {
+                'easy': '简单模式',
+                'medium': '中等模式',
+                'hard': '困难模式'
+            };
+            modeDisplay.textContent = '当前模式: ' + modeNames[modeSelect.value];
+        }
+
+        // 显示首页
+        function showHomepage() {
+            document.getElementById('homepage').style.display = 'flex';
+            document.getElementById('quizContainer').style.display = 'none';
+            document.getElementById('celebration').style.display = 'none';
+            updateModeDisplay(); // 更新模式显示
+        }
+
+        // 开始游戏
+        function startGame() {
+            currentMode = document.getElementById('gameMode').value;
+            document.getElementById('homepage').style.display = 'none';
+            document.getElementById('quizContainer').style.display = 'block';
+            init();
+        }
+
+        // 设置模式选择事件监听
+        document.addEventListener('DOMContentLoaded', function() {
+            const modeSelect = document.getElementById('gameMode');
+            modeSelect.addEventListener('change', updateModeDisplay);
+        });
+
+        function init() {
+            currentQuestion = 0;
+            score = 0;
+            answered = false;
+            generateRandomQuestions(); // 生成随机题目
+            document.getElementById('celebration').style.display = 'none';
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('questionNum').textContent = currentQuestion + 1;
+            document.getElementById('question').textContent = q.question;
+            
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            
+            q.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+                btn.onclick = () => selectOption(index);
+                optionsDiv.appendChild(btn);
+            });
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('resultMessage').style.display = 'none';
+            document.getElementById('explanation').style.display = 'none';
+            document.getElementById('nextBtn').style.display = 'none';
+            answered = false;
+        }
+
+        function selectOption(index) {
+            if (answered) return;
+            answered = true;
+            
+            const q = questions[currentQuestion];
+            const options = document.querySelectorAll('.option-btn');
+            
+            options.forEach((btn, i) => {
+                btn.disabled = true;
+                if (i === q.answer) {
+                    btn.classList.add('correct');
+                } else if (i === index && i !== q.answer) {
+                    btn.classList.add('incorrect');
+                }
+            });
+            
+            const resultMessage = document.getElementById('resultMessage');
+            const explanation = document.getElementById('explanation');
+            if (index === q.answer) {
+                score += 10;
+                resultMessage.textContent = '✅ 回答正确！+10分';
+                resultMessage.className = 'result-message correct';
+                playSound('win.mp3');
+            } else {
+                resultMessage.textContent = `❌ 回答错误！正确答案是 ${String.fromCharCode(65 + q.answer)}`;
+                resultMessage.className = 'result-message incorrect';
+                playSound('wrong.mp3');
+            }
+            // 显示答案解释
+            explanation.textContent = '💡 ' + q.explanation;
+            explanation.style.display = 'block';
+            resultMessage.style.display = 'block';
+            document.getElementById('score').textContent = score;
+            
+            setTimeout(() => {
+                document.getElementById('nextBtn').style.display = 'block';
+            }, 500);
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion >= questions.length) {
+                showCelebration();
+            } else {
+                loadQuestion();
+            }
+        }
+
+        function showCelebration() {
+            const celebrationDiv = document.getElementById('celebration');
+            const celebrationContent = celebrationDiv.querySelector('.celebration');
+            const title = celebrationContent.querySelector('h2');
+            const message = celebrationContent.querySelector('p');
+            
+            // 创建彩带效果
+            const container = document.getElementById('confettiContainer');
+            container.innerHTML = '';
+            
+            // 设置画面内容（但不显示）
+            document.getElementById('finalScore').textContent = score;
+            
+            if (score > 30) {
+                // 得分大于30分，显示祝贺画面和彩带
+                title.innerHTML = '🎉 恭喜通关！';
+                message.textContent = '你的最终得分是';
+                title.style.color = '#ffd700';
+                title.style.textShadow = '0 0 20px rgba(255, 215, 0, 0.5)';
+                
+                for (let i = 0; i < 50; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.animationDuration = (3 + Math.random() * 3) + 's';
+                    confetti.style.animationDelay = Math.random() * 2 + 's';
+                    confetti.style.backgroundColor = ['#ffd700', '#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4'][Math.floor(Math.random() * 5)];
+                    container.appendChild(confetti);
+                }
+                // 先播放音效
+                playSound('end.mp3');
+            } else {
+                // 得分小于等于30分，显示再接再厉
+                title.innerHTML = '💪 再接再厉';
+                message.textContent = '你的最终得分是';
+                title.style.color = '#ff6b6b';
+                title.style.textShadow = '0 0 20px rgba(255, 107, 107, 0.5)';
+                // 先播放音效
+                playSound('end2.mp3');
+            }
+            
+            // 延迟1秒后显示画面
+            setTimeout(() => {
+                celebrationDiv.style.display = 'flex';
+            }, 500);
+        }
+
+        function restartQuiz() {
+            // 重新开始答题，保持当前模式
+            document.getElementById('celebration').style.display = 'none';
+            init();
+        }
+
+        function quitGame() {
+            // 退出游戏，返回首页
+            showHomepage();
+        }
+
+        // 页面加载后显示首页
+        window.onload = showHomepage;
+    </script>
+</body>
+</html>
